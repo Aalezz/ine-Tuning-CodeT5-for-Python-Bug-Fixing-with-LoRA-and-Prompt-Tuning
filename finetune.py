@@ -23,6 +23,11 @@ TEMPLATES = {
 }
 
 
+def load_tokenizer(name: str):
+    # CodeT5's files describe these 100 tokens in an old format that transformers 5 cannot read, so name them here.
+    return AutoTokenizer.from_pretrained(name, extra_special_tokens=[f"<extra_id_{i}>" for i in range(99, -1, -1)])
+
+
 def load_split(path: Path, test_share: float = 0.2, seed: int = 42) -> tuple[list[dict], list[dict]]:
     """Return (train, test). Identical buggy code never appears in both."""
     unique = {}
@@ -125,7 +130,7 @@ def main(argv: list[str] | None = None) -> dict:
 
     train_set, test_set = load_split(args.data)
     validation_set, train_set = train_set[:10], train_set[10:]
-    tokenizer = AutoTokenizer.from_pretrained(args.model)
+    tokenizer = load_tokenizer(args.model)
     model = T5ForConditionalGeneration.from_pretrained(args.model).to(DEVICE)
     too_long = sum(len(tokenizer(e["fixed_code"])["input_ids"]) > args.max_tokens for e in test_set)
 

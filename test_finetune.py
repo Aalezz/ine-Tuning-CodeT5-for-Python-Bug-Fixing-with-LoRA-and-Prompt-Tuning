@@ -2,11 +2,11 @@
 import json
 
 import pytest
-from tokenizers import Tokenizer, models, pre_tokenizers, trainers
+from tokenizers import ByteLevelBPETokenizer, Tokenizer, models, pre_tokenizers, trainers
 from tokenizers.processors import TemplateProcessing
 from transformers import PreTrainedTokenizerFast, T5Config, T5ForConditionalGeneration
 
-from finetune import ROOT, TEMPLATES, load_split, main, score
+from finetune import ROOT, TEMPLATES, load_split, load_tokenizer, main, score
 
 DATA = ROOT / "bug_fixes.jsonl"
 
@@ -21,6 +21,21 @@ def test_split_has_no_shared_examples_and_is_stable():
 def test_score():
     examples = [{"fixed_code": "return a + b"}, {"fixed_code": "return a - b"}]
     assert score(["return a + b", "return 1"], examples)["exact_match"] == 0.5
+
+
+def test_tokenizer_files_in_the_old_format_of_codet5_can_be_read(tmp_path):
+    code = "def add(a, b):\n    return a + b\n"
+    special = ["<s>", "<pad>", "</s>", "<unk>", "<mask>"]
+    tokenizer = ByteLevelBPETokenizer()
+    tokenizer.train_from_iterator([code] * 20, vocab_size=300, special_tokens=special)
+    tokenizer.save_model(str(tmp_path))
+    extra = [{"content": f"<extra_id_{i}>", "lstrip": True, "rstrip": False, "single_word": False, "normalized": True}
+             for i in range(99, -1, -1)]
+    (tmp_path / "special_tokens_map.json").write_text(json.dumps({"additional_special_tokens": extra}))
+    (tmp_path / "tokenizer_config.json").write_text(json.dumps({"tokenizer_class": "RobertaTokenizer"}))
+    (tmp_path / "config.json").write_text(json.dumps({"model_type": "t5"}))
+    loaded = load_tokenizer(str(tmp_path))
+    assert loaded.decode(loaded(code)["input_ids"], skip_special_tokens=True) == code
 
 
 @pytest.fixture(scope="module")
