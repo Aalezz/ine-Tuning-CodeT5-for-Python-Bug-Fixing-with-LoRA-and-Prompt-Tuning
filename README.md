@@ -1,191 +1,49 @@
-<div align="center">
+# Fine-tuning CodeT5 for Python bug fixing with LoRA
 
-# 🐛 Fine-Tuning CodeT5 for Python Bug Fixing
+Fine-tunes [CodeT5-base](https://huggingface.co/Salesforce/codet5-base) on 80 real Python bug fixes and compares it with the original model on 20 fixes it has not seen, using three prompt wordings.
 
-### with LoRA and Prompt Tuning
+## Results
 
-*Automated bug fixing using Parameter-Efficient Fine-Tuning on real Python bug–fix pairs*
+| On the 20 held-out fixes | Exact match | BLEU |
+|---|---|---|
+| Returning the buggy code unchanged | 0% | **93.7** |
+| CodeT5-base, original | not measured yet | not measured yet |
+| CodeT5-base + LoRA | not measured yet | not measured yet |
 
-![Python](https://img.shields.io/badge/Python-3.11+-blue?style=flat-square&logo=python)
-![PyTorch](https://img.shields.io/badge/Framework-PyTorch-EE4C2C?style=flat-square&logo=pytorch)
-![HuggingFace](https://img.shields.io/badge/Model-CodeT5%20Base-FFD21E?style=flat-square&logo=huggingface)
-![LoRA](https://img.shields.io/badge/PEFT-LoRA-8A2BE2?style=flat-square)
-![Colab](https://img.shields.io/badge/Environment-Google%20Colab-F9AB00?style=flat-square&logo=google-colab)
+The first row is the reason to be careful here: most fixes change only a few lines, so doing nothing already scores 93.7 BLEU. A model is only useful if it beats that, and exact match says more than BLEU.
 
-</div>
+An earlier version of this project trained and evaluated on the same 100 examples, so its scores did not show how well the model fixes new bugs. The script now keeps a separate test set. Run it to fill in the table: it writes `results.json`.
 
----
-
-## 🧠 Project Overview
-
-This project fine-tunes **Salesforce/CodeT5-base** — a code-aware encoder-decoder transformer — to automatically fix Python bugs. Using **LoRA (Low-Rank Adaptation)** from the PEFT library, the model is efficiently trained on 100 real bug–fix pairs from the PyTraceBugs dataset, significantly reducing the number of trainable parameters while preserving model quality.
-
-The project explores **prompt tuning** by evaluating the model's sensitivity to different prompt templates, and benchmarks the fine-tuned model against the base CodeT5 model using BLEU score and exact match accuracy.
-
----
-
-## ✨ Key Features
-
-- 🔧 **Automated Python Bug Fixing** — Given buggy code, the model generates the corrected version
-- ⚡ **Parameter-Efficient Fine-Tuning** — LoRA adapters train only ~1% of model parameters instead of the full model
-- 💬 **Prompt Tuning** — Evaluates how different prompt templates affect output quality
-- 📊 **Dual Evaluation** — Compares base vs. fine-tuned model on BLEU and Exact Match metrics
-- 🗄️ **Real Bug Dataset** — Trained on curated PyTraceBugs data covering real-world Python errors (OverflowError, KeyError, AssertionError, FileNotFoundError, AttributeError, and more)
-
----
-
-## 📂 Project Structure
-
-```
-Fine-Tuning-CodeT5/
-├── codet5_bugfixing_100_samples_lora.py   # Main training & evaluation script
-├── curated_pytracebugs_subset_100.jsonl   # 100 curated bug–fix pairs dataset
-└── README.md
-```
-
----
-
-## 🗃️ Dataset
-
-The dataset `curated_pytracebugs_subset_100.jsonl` contains **100 real Python bug–fix pairs** curated from the PyTraceBugs benchmark. Each entry includes:
-
-| Field | Description |
-|---|---|
-| `id` | Unique sample identifier |
-| `buggy_code` | The original buggy Python function |
-| `fixed_code` | The correct fixed version |
-| `traceback_type` | The type of error (e.g., `KeyError`, `AssertionError`, `OverflowError`) |
-
-**Example bug types covered:** `OverflowError`, `KeyError`, `AssertionError`, `FileNotFoundError`, `AttributeError`
-
----
-
-## ⚙️ Model & Training Configuration
-
-### Base Model
-```
-Salesforce/codet5-base
-```
-
-### LoRA Configuration
-
-| Parameter | Value |
-|---|---|
-| Rank (`r`) | 8 |
-| Alpha (`lora_alpha`) | 16 |
-| Target Modules | `q`, `v` (attention layers) |
-| Dropout | 0.05 |
-| Task Type | SEQ_2_SEQ_LM |
-
-### Training Parameters
-
-| Parameter | Value |
-|---|---|
-| Epochs | 5 |
-| Batch Size | 4 |
-| Learning Rate | 5e-5 |
-| LR Scheduler | Linear |
-| Max Token Length | 256 |
-| Generation Max Length | 150 |
-| Beam Search | 5 beams |
-| Mixed Precision (fp16) | Yes (if GPU available) |
-
-### Prompt Template
-```
-Fix the following Python code: {buggy_code}
-```
-
----
-
-## 📊 Evaluation Metrics
-
-The model is evaluated by comparing predictions against reference fixed code using:
-
-| Metric | Description |
-|---|---|
-| **Exact Match** | Percentage of predictions that exactly match the reference fix |
-| **SacreBLEU** | N-gram overlap score between predicted and reference code |
-
-Both the **base CodeT5** and the **fine-tuned LoRA model** are evaluated side-by-side for direct comparison.
-
----
-
-## 🚀 Getting Started
-
-### Run in Google Colab (Recommended)
-
-1. Open the script in Google Colab
-2. Upload `curated_pytracebugs_subset_100.jsonl` when prompted
-3. Run all cells — training and evaluation will execute automatically
-
-```python
-# Install dependencies (first cell)
-!pip install -q torch transformers==4.41.2 peft==0.10.0 accelerate bitsandbytes evaluate nltk sacrebleu datasets sentencepiece
-```
-
-### Run Locally
+## Run it
 
 ```bash
-# 1. Clone the repository
-git clone https://github.com/Aalezz/Fine-Tuning-CodeT5-for-Python-Bug-Fixing-with-LoRA-and-Prompt-Tuning.git
-cd Fine-Tuning-CodeT5-for-Python-Bug-Fixing-with-LoRA-and-Prompt-Tuning
-
-# 2. Install dependencies
-pip install torch transformers==4.41.2 peft==0.10.0 accelerate bitsandbytes evaluate nltk sacrebleu datasets sentencepiece
-
-# 3. Run the script
-python codet5_bugfixing_100_samples_lora.py
+pip install -r requirements.txt
+python finetune.py
 ```
 
-> A GPU is strongly recommended. The script automatically detects and uses CUDA if available, otherwise falls back to CPU.
-
----
-
-## 🔁 Workflow
-
-```
-Upload Dataset
-     ↓
-Load & Tokenize Bug–Fix Pairs
-     ↓
-Apply LoRA Adapters to CodeT5-base
-     ↓
-Fine-tune for 5 Epochs
-     ↓
-Save LoRA Adapters
-     ↓
-Evaluate Base Model  →  Compare  ←  Evaluate Fine-tuned Model
-     ↓
-Print BLEU & Exact Match Results
-```
-
----
-
-## 💾 Saving & Loading Adapters
-
-After training, LoRA adapters are saved separately from the base model — meaning you only need to store a few MB of weights rather than the full model.
+A GPU is strongly recommended; a free Colab T4 is enough to try it. The LoRA adapters are saved in `adapters/`.
 
 ```python
-# Save (automatic after training)
-peft_model.save_pretrained("lora_adapters_100_sample")
+from peft import PeftModel
+from transformers import AutoTokenizer, T5ForConditionalGeneration
 
-# Load later
-from peft import PeftModel, PeftConfig
-config = PeftConfig.from_pretrained("lora_adapters_100_sample")
-model = T5ForConditionalGeneration.from_pretrained(config.base_model_name_or_path)
-model = PeftModel.from_pretrained(model, "lora_adapters_100_sample")
+base = T5ForConditionalGeneration.from_pretrained("Salesforce/codet5-base")
+model = PeftModel.from_pretrained(base, "adapters")
+tokenizer = AutoTokenizer.from_pretrained("Salesforce/codet5-base")
 ```
 
----
+## How it works
 
-## 📄 License
+- **LoRA** trains small added matrices (rank 8, on the query and value layers) and leaves the original weights unchanged.
+- **Prompts.** Training mixes three wordings at random, and each is then scored separately, so the comparison does not favour one of them.
+- **Test.** `pytest` runs the whole script on a tiny random model, with no download or GPU.
 
-This project is licensed under the MIT License.
+## Data and limits
 
----
+- `bug_fixes.jsonl` holds 100 fixes curated from the PyTraceBugs data set, each with the buggy code, the fixed code and the error type.
+- 20 test examples is very few. One more correct fix moves exact match by 5 points, so treat any result as a first signal.
+- The code is compared as text and is not run, so a different but correct fix counts as wrong.
 
-<div align="center">
-  Built with ❤️ using <a href="https://huggingface.co/Salesforce/codet5-base">CodeT5</a> · <a href="https://github.com/huggingface/peft">PEFT / LoRA</a> · <a href="https://colab.research.google.com">Google Colab</a>
-  <br><br>
-  <i>Fixing Python bugs, one fine-tune at a time.</i>
-</div>
+## Author
+
+Alezz Aldumaini · [Portfolio](https://aalezz.github.io) · MIT License
