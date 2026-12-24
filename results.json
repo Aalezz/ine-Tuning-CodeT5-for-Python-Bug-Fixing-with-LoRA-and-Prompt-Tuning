@@ -1,0 +1,41 @@
+{
+  "model": "Salesforce/codet5-base",
+  "train_examples": 70,
+  "validation_examples": 10,
+  "test_examples": 20,
+  "test_fixes_longer_than_limit": 6,
+  "return_input_unchanged": {
+    "exact_match": 0.0,
+    "bleu": 93.65
+  },
+  "original": {
+    "instruction": {
+      "exact_match": 0.0,
+      "bleu": 0.58
+    },
+    "task_prefix": {
+      "exact_match": 0.0,
+      "bleu": 0.54
+    },
+    "no_prompt": {
+      "exact_match": 0.0,
+      "bleu": 0.56
+    }
+  },
+  "trainable_parameters_percent": 0.4,
+  "best_epoch": 11,
+  "fine_tuned": {
+    "instruction": {
+      "exact_match": 0.0,
+      "bleu": 52.33
+    },
+    "task_prefix": {
+      "exact_match": 0.0,
+      "bleu": 52.92
+    },
+    "no_prompt": {
+      "exact_match": 0.0,
+      "bleu": 51.88
+    }
+  }
+}
